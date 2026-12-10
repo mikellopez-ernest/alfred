@@ -1,4 +1,4 @@
-"""Process liveness; does not query databases or external providers."""
+"""Authenticated liveness response; the shared guard validates the stored session."""
 
 from typing import Literal
 

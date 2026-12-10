@@ -13,7 +13,7 @@ Each business area is documented independently so its ownership, relationships, 
 - [Academic structure](academic.md): academic years and shared periods, programmes, levels, class groups, subjects, curricula, option subjects, enrolments, teaching groups, teacher assignments, departments, student tutoring meetings, and external identifier mappings.
 - [Evaluation](evaluation.md): evaluation periods, configurable final-result forms, immutable grade history, pending-subject recovery, tutor comments, board sessions and on-demand reports and bulletins.
 - [Integrations and correspondences](integrations.md): providers and explicit mappings for subjects, non-class activities, school positions, levels, groups, teachers, students, rooms, and incidents.
-- [Authentication](authentication.md): Google-only teacher login, parent/student password credentials, sessions, one-time tokens, and authentication security events.
+- [Authentication](authentication.md): implemented Google-only teacher login, Argon2id parent/student credentials, access JWTs, rotating refresh-token history, CSRF binding, database-backed throttling, Google login challenges, migration tracking, and the remaining authorization/operations gaps.
 - [Student creation](student-creation.md): pending creation requests, relatives, option-subject selections, definitive-record creation, and retryable provisioning steps.
 - [Student authorizations](student-authorizations.md): annual authorization answers, authenticated parent/student acceptances, and authorized pickup people.
 - [Student attendance](student-attendance.md): attendance sessions, canonical group links, student absence/justification/late entries, and derived summaries.
@@ -23,3 +23,7 @@ Each business area is documented independently so its ownership, relationships, 
 - [Modular authorization and access control](access-control.md): module-owned profiles, Odoo-style access rights, structured record rules, field restrictions, position-derived access, service principals, and audit.
 
 Data migration and `Arxiu digital` are outside the current database-design scope.
+
+## Implementation alignment
+
+The authentication specification is aligned with the local implementation and migration state on 2026-12-10. Migration `0001_api_authentication.sql` has been applied only to local development; production was not modified. The other documents remain approved database designs and must not be read as proof that every corresponding API workflow or authorization rule has already been implemented.

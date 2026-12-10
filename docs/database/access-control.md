@@ -1,6 +1,6 @@
 # Modular Authorization and Access-Control Database Specification
 
-Status: agreed initial specification.
+Status: agreed target specification. As of 2026-12-10, authentication verifies that the caller has an active security principal, but the complete module-profile, capability, record-rule, field-access, and position-derived authorization model described here is not yet implemented by the API.
 
 Authentication is defined in [Authentication Database Specification](authentication.md). School positions are defined in [School Organization Database Specification](organization.md).
 

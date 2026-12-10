@@ -2,7 +2,7 @@
 
 A.L.F.R.E.D. brings school administration tools into a shared application and PostgreSQL data model. This repository stores the active project source, database specifications, infrastructure, and branding.
 
-**Current implementation:** the database bootstrap, PostgreSQL/pgAdmin stack, static holding page, and a FastAPI backend skeleton exist. The API currently provides health checks and interactive Swagger documentation; business endpoints and the full application frontend remain to be implemented.
+**Current implementation:** the database bootstrap, PostgreSQL/pgAdmin stack, static holding page, and a FastAPI backend exist. The API supports Google teacher login, student/parent password login, protected endpoints, rotating sessions, and interactive Swagger documentation. Business endpoints and the full application frontend remain to be implemented.
 
 The instructions below recreate the checked-in code, a fresh database, and a local page preview. Live school records, credentials, browser sessions, and production backups are deliberately excluded from Git and must be obtained through the project's private access process. `OldSources/` contains older learning/reference material that remains local and is excluded in its entirety; none of the setup steps depends on it.
 
@@ -66,16 +66,22 @@ All subsequent commands assume the repository root as the working directory. Lin
 ```bash
 cd api
 uv sync --locked
-cp .env.example .env
+uv run --locked python -m app.cli init-dev --teacher-email '<YOUR_SCHOOL_EMAIL>'
+docker compose -f dev/docker-compose.yml up -d --wait --wait-timeout 180
+uv run --locked python -m app.cli migrate
 uv run --locked uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
 ```
 
-Create `.env` only for a new environment; preserve existing local values when
-updating. It is ignored by Git. Open [API docs](http://127.0.0.1:8000/docs) or
-[health](http://127.0.0.1:8000/health). This starter runs without a database and
-does not expose school records. See the [API guide](api/README.md) for settings,
-tests, dependency updates, and deployment boundaries. Return to the repository
-root before running the infrastructure commands below.
+Replace the email placeholder with your institutional address. Local setup
+creates an ignored `.env` and secret files; existing values are preserved.
+Follow the [Google client setup](api/README.md#google-client-setup) to set
+`ALFRED_GOOGLE_CLIENT_ID`, then open the
+[developer sign-in page](http://localhost:8000/auth/dev-login). Copy your access
+token into **Authorize** in [Swagger](http://localhost:8000/docs).
+`/health` now requires authentication too. The isolated API development database
+uses loopback port 55432 and its own volume. See the [API guide](api/README.md)
+for account provisioning, tests, and deployment details. Return to the repository
+root before running infrastructure commands below.
 
 ## Recreate the database locally
 

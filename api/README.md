@@ -1,102 +1,205 @@
 # ALFRED API
 
-FastAPI backend for A.L.F.R.E.D. This starter provides application configuration,
-process liveness, and interactive Swagger API documentation. Database access,
-authentication, authorization, and business endpoints will be implemented in
-subsequent changes against the [database specifications](../docs/database/README.md).
+FastAPI backend with Google teacher login, student/parent password login,
+short-lived JWT access tokens, rotating refresh sessions, and Swagger testing.
+Application endpoints require authentication by default, including `/health`.
+Business data endpoints and module/record permission enforcement remain future
+work against the [database specifications](../docs/database/README.md).
 
 ## Local setup
 
-Requirements: Python 3.11 or newer and [uv](https://docs.astral.sh/uv/getting-started/installation/).
-The `.python-version` file selects Python 3.11 for local development. Run from
-the repository root:
+Requirements: Python 3.11+, [uv](https://docs.astral.sh/uv/getting-started/installation/),
+and Docker Engine/Desktop with Compose. Run from the repository root:
 
 ```bash
 cd api
 uv sync --locked
-cp .env.example .env
+uv run --locked python -m app.cli init-dev --teacher-email '<YOUR_SCHOOL_EMAIL>'
+docker compose -f dev/docker-compose.yml up -d --wait --wait-timeout 180
+uv run --locked python -m app.cli migrate
 uv run --locked uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
 ```
 
-Copy `.env.example` only when creating a new local environment; preserve your
-existing `.env` on later updates. `uv sync --locked` creates the ignored `.venv/`
-and installs the exact dependency versions in `uv.lock`, including development
-tools. Python dependencies for this API are separate from the infrastructure
-scripts at the repository root.
+Replace the email placeholder with the institutional account you will use for
+local development. Setup generates distinct random database passwords and a
+JWT signing key under ignored `.secrets/`, plus a mode-600 ignored `.env`.
+Existing non-empty settings and secrets are preserved. Do not overwrite that
+`.env` by copying the example over it later.
 
-| URL | Purpose |
+The development PostgreSQL stack is isolated from production and from the
+existing infrastructure stack: its Compose project is `alfred-api-development`,
+its volume is `alfred-api-development_data`, and its host port is **127.0.0.1:55432**.
+It initializes the canonical schema using the existing bootstrap and separate
+local secrets. `migrate` then applies versioned additions from `database/migrations/`.
+Production schema snapshots are untouched.
+
+Stop/resume the local database with `docker compose -f dev/docker-compose.yml stop`
+and `start`. Routine `down` preserves data. Do not add `-v` or delete secret files
+as a troubleshooting step: existing data and credentials belong together.
+
+## Google client setup
+
+1. In [Google Cloud Console credentials](https://console.cloud.google.com/apis/credentials),
+   select the Google project you intend to use for ALFRED.
+2. Configure Google Auth Platform / the OAuth consent screen. Use **Internal**
+   when the project belongs to the school's Workspace organization. If using an
+   external app in testing, add your school account as a test user.
+3. Create an **OAuth client ID → Web application**. Add these authorized
+   JavaScript origins: `http://localhost` and `http://localhost:8000`.
+4. Copy the **client ID** (ending in `.apps.googleusercontent.com`) into the private
+   `api/.env` as `ALFRED_GOOGLE_CLIENT_ID=...`. This GIS popup flow does not need a
+   client secret or a redirect URI. Do not commit downloaded OAuth credential files.
+5. Restart the API, then use **http://localhost:8000/auth/dev-login**. Use `localhost`
+   consistently for the page and Swagger so browser cookies have the same host.
+
+Reference: [Google's web client setup](https://developers.google.com/identity/gsi/web/guides/get-google-api-clientid).
+A Workspace administrator may need to allow the OAuth application under the
+organization's existing app-access policy.
+
+## Authenticate yourself during development
+
+The developer page uses Google's real Sign in with Google button. After a
+successful Google exchange it displays a short-lived access token, with controls
+to copy, renew, or revoke it. Tokens stay in page memory; refresh credentials are
+kept in an HttpOnly cookie. The page never stores credentials in localStorage.
+
+`ALFRED_DEV_TEACHER_EMAIL` explicitly allowlists **one** local developer account.
+Its first verified Google login can create a minimal teacher/person/account and
+active security principal in the local database. It grants no administrator or
+module profiles. Other school accounts cannot register themselves merely by
+having the school domain. This bootstrap and the developer page are development
+only; non-empty developer allowlists are rejected outside development.
+
+For normal production teacher accounts, an operator first provisions the canonical
+teacher and ALFRED user. First verified login binds the stable Google subject;
+subsequent logins cannot rebind the account by email alone.
+
+## Test endpoints in Swagger
+
+1. Open [developer login](http://localhost:8000/auth/dev-login), sign in, and copy
+   the access token.
+2. Open [Swagger](http://localhost:8000/docs), click **Authorize**, paste the JWT
+   alone (without the `Bearer ` prefix), and confirm.
+3. Execute `GET /auth/me` or `GET /health`. Swagger adds the Bearer header.
+
+For a student/parent, execute `POST /auth/login` with their `login` and `password`,
+then paste the returned `access_token` into Authorize. An initial/reset password
+may require `POST /auth/password` before other application endpoints become available.
+
+Refresh uses the same browser's HttpOnly cookie plus an `X-CSRF-Token` header.
+Use the `csrf_token` returned by login/refresh as that header. Rotate refresh
+requests serially: reusing an already consumed token revokes the whole session.
+The developer page handles this header and cookie flow for its Renew button.
+After renewal, copy the new access token into Swagger. Swagger does not persist
+authorization across reloads or renew it automatically.
+
+| Endpoint | Authentication |
 | --- | --- |
-| [http://127.0.0.1:8000/health](http://127.0.0.1:8000/health) | Liveness: `{"status":"ok"}` |
-| [http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs) | Swagger UI |
-| [http://127.0.0.1:8000/redoc](http://127.0.0.1:8000/redoc) | ReDoc |
-| [http://127.0.0.1:8000/openapi.json](http://127.0.0.1:8000/openapi.json) | OpenAPI schema |
+| `POST /auth/login` | Student/parent password credentials |
+| `GET /auth/google/config` | Public, rate-limited Google client/nonce bootstrap |
+| `POST /auth/google` | Verified Google ID token and a single-use nonce cookie |
+| `POST /auth/refresh` | Refresh cookie and matching CSRF header/cookie |
+| `POST /auth/logout` | Access token; revokes its session and clears cookies |
+| `GET /auth/me` | Access token; returns only the caller's own profile |
+| `POST /auth/password` | Access token and current password; local accounts only |
+| `GET /health` | Access token |
 
-`/health` checks this API process only. It does not confirm PostgreSQL, Dinantia,
-or other providers are available. No database or credentials are required to
-start this skeleton. Stop the development server with `Ctrl+C`.
+Swagger, ReDoc, and the OpenAPI schema remain available when docs are enabled.
+The explicitly public credential/bootstrap routes above are necessary to obtain
+a first access token; they do not expose school records. Every other FastAPI
+operation inherits the application-wide authentication dependency, including
+future routes that omit their own dependency annotation. `/auth/dev-login` is
+a public development HTML helper and returns 404 outside development.
 
-## Test endpoints with Swagger
+## Sessions and security behavior
 
-Open [Swagger UI](http://127.0.0.1:8000/docs) while the API is running. Expand an
-endpoint, fill in any parameters or request body, then click **Execute**.
-**Try it out** is enabled automatically, and responses show their HTTP status,
-body, and request duration. Currently `/health` is the available application
-endpoint; new registered endpoints appear in the generated schema automatically.
+- Access JWTs last 15 minutes by default. Claims contain opaque identifiers,
+  issuer, audience, session, timestamps, and token purpose; no personal school data.
+- Signature algorithm is fixed to HS256. Required claims, issuer, audience,
+  expiry, and UUID identifiers are validated; token-provided algorithms are not trusted.
+- Every authenticated call checks the current user's status, canonical identity,
+  active security principal, and session expiry/revocation in PostgreSQL.
+- Google verification checks the signature, audience, issuer, expiry, verified
+  email, hosted domain, canonical teacher email, and one-time login nonce.
+- Local credentials use Argon2id. Teacher password login is always rejected.
+- Refresh tokens are random and stored only as SHA-256 hashes, with consumed-token
+  history. Rotation and replay revocation use database transactions and row locks.
+- Refresh sessions have an absolute seven-day lifetime. Logout, disablement, and
+  session revocation invalidate access immediately on subsequent requests.
+- Password changes/reset revoke old sessions. Mandatory changes restrict access
+  to the caller's profile, password change, logout, and credential refresh.
+- Login attempts are limited in PostgreSQL across workers: 30 per IP/minute,
+  10 per identifier/five minutes, and local password lockout after five failures
+  for 15 minutes. HTTP 401 does not reveal the account type or existence.
+- Browser refresh cookies use HttpOnly and SameSite=Strict; production cookies
+  also require HTTPS through Secure. CSRF headers are bound to stored token hashes.
+- Validation responses omit raw input so passwords/tokens are not echoed in errors.
+  Token/profile responses are not cacheable; audit events never contain raw credentials.
+
+Retain consumed refresh hashes until their session expires so replay detection
+works. An operational cleanup job can remove expired sessions (cascading their
+refresh history), expired Google challenges, and throttle buckets older than a
+day. Scheduling that retention job is separate operational work. Keep append-only
+security audit records under the school's retention policy.
 
 ## Configuration and secrets
 
-Settings load from `api/.env` regardless of the current working directory.
-Process environment variables take precedence; settings are cached until the
-application restarts.
+Settings load from `api/.env` regardless of working directory. Process environment
+variables override file values. Restart after changing settings.
 
-| Variable | Default | Meaning |
+| Variable | Default | Purpose |
 | --- | --- | --- |
-| `ALFRED_APP_NAME` | `ALFRED API` | Application title in generated documentation |
+| `ALFRED_APP_NAME` | `ALFRED API` | Documentation title |
 | `ALFRED_ENVIRONMENT` | `development` | `development`, `test`, or `production` |
-| `ALFRED_DOCS_ENABLED` | `true` | Enable Swagger UI, ReDoc, and the OpenAPI schema |
+| `ALFRED_DOCS_ENABLED` | `true` | Swagger/ReDoc/OpenAPI availability |
+| `ALFRED_DATABASE_URL` | none | PostgreSQL application-role connection; private |
+| `ALFRED_JWT_KEY_FILE` | `.secrets/jwt_signing_key` | Private random signing-key file |
+| `ALFRED_JWT_ISSUER` / `ALFRED_JWT_AUDIENCE` | `alfred` / `alfred-api` | Expected JWT claims |
+| `ALFRED_ACCESS_TOKEN_MINUTES` | `15` | Access token lifetime, maximum 60 |
+| `ALFRED_REFRESH_TOKEN_DAYS` | `7` | Absolute session lifetime, maximum 30 |
+| `ALFRED_GOOGLE_CLIENT_ID` | none | Google's Web client audience |
+| `ALFRED_GOOGLE_DOMAIN` | `iernestlluch.cat` | Required hosted domain |
+| `ALFRED_DEV_TEACHER_EMAIL` | none | One explicitly allowed development teacher |
 
-Swagger is enabled by default in every environment, including `production`.
-Set `ALFRED_DOCS_ENABLED=false` explicitly to disable `/docs`, `/redoc`, and
-`/openapi.json`. Restart the API after changing `.env` settings. Authentication
-and application authorization are not part of this initial skeleton; add them
-before introducing routes that expose school data.
+Without configured keys/database the API fails closed: credential operations
+return 503 and unauthenticated application operations return 401. No shared
+fallback token, built-in password, or development identity bypass exists.
 
-Real `.env` files, `.secrets/`, credentials, private keys, data exports, and local
-virtual environments are excluded by the root [`.gitignore`](../.gitignore).
-Commit only the non-secret `.env.example`. Put future credentials in the ignored
-local `.env`, file-backed secrets, or the deployment's secret manager. Do not log
-settings objects or publish configuration files containing private values.
+`.env`, `.secrets/`, OAuth credential downloads, private keys, data exports,
+virtual environments, and local database contents stay out of Git. Only the
+non-secret `.env.example` is tracked. Avoid logging settings or printing expanded
+Compose configuration. Signing-key rotation invalidates existing access JWTs;
+valid refresh sessions can then issue tokens signed by the replacement key.
 
-To check the ignore rules from this folder:
+## Administrative provisioning and migrations
+
+Administrative tools read a separate protected URL file; the running API uses
+only the `alfred_app` connection. Local setup writes the developer administrative
+URL to ignored `.secrets/admin_database_url`. For another environment, pass
+`--admin-url-file /path/to/private/url-file` before the command. Do not put database
+passwords or user passwords in command arguments.
 
 ```bash
-git check-ignore -v .env .env.production .secrets/database_password .venv/pyvenv.cfg
+uv run --locked python -m app.cli migrate
+uv run --locked python -m app.cli provision-user --person-id '<UUID>' --account-type teacher
+uv run --locked python -m app.cli provision-user --person-id '<UUID>' --account-type student --login '<LOGIN>'
+uv run --locked python -m app.cli provision-user --person-id '<UUID>' --account-type parent --login '<LOGIN>'
+uv run --locked python -m app.cli set-password --user-id '<UUID>'
 ```
 
-## Layout
+Provisioning requires existing canonical people/teacher/student/parent relationship
+records. It creates an active account/principal but grants no module permissions.
+Student/parent passwords are entered through hidden prompts and require a change
+at first login. Teachers do not receive local passwords.
 
-```text
-api/
-  app/
-    main.py                 Application factory and Uvicorn entry point
-    core/config.py          Typed environment settings
-    api/router.py           Router registration
-    api/routes/health.py    Liveness endpoint and response schema
-  tests/                    HTTP contract and configuration checks
-  .env.example              Non-secret local configuration template
-  .python-version           Default development interpreter
-  pyproject.toml            Dependencies and development tooling
-  uv.lock                   Exact resolved dependency versions
-```
-
-Keep HTTP handlers in route modules and application logic outside those
-handlers as modules are added. The existing PostgreSQL bootstrap and ownership
-rules remain in [`database/`](../database/README.md). Application database
-connections should use `alfred_app`; schema changes require reviewed migrations.
+Migrations run as `alfred_owner` under a database advisory lock and record
+checksums. Applied migration edits are rejected. Back up an existing database
+before applying new migrations; no production migration is executed by local
+setup or by the API on startup.
 
 ## Checks
 
-From `api/`:
+From `api/`, with the local development database running:
 
 ```bash
 uv run --locked pytest
@@ -104,20 +207,22 @@ uv run --locked ruff check .
 uv run --locked ruff format --check .
 ```
 
-After staging reviewed changes, run the repository privacy check from its root:
+Integration tests create and drop a uniquely named `alfred_auth_test_*` database
+on the local development cluster; they do not modify the developer `alfred`
+database or a production database. Without local secrets, integration tests are
+skipped. Cryptographic Google verification is tested using ephemeral signing
+keys and certificate fixtures; real school-account sign-in additionally needs
+the configured Google Web client and an interactive browser login.
 
-```bash
-python3 tools/check-private-data.py --staged
-```
+After staging reviewed changes, run `python3 tools/check-private-data.py --staged`
+from the repository root. Commit dependency changes together with `uv.lock`.
 
-Commit `pyproject.toml` and `uv.lock` together when changing dependencies. Use
-`uv lock` to refresh the lock deliberately, then rerun the checks. For an
-installation without development tools, use `uv sync --locked --no-dev`.
+## Production deployment boundary
 
-## Deployment boundary
-
-This change provides local API source. Production routing, containers, secret
-provisioning, database connectivity, and rollout are separate work. The existing
-holding page and external Automation Framework retain their existing deployment
-procedures. When the API is deployed, set `ALFRED_ENVIRONMENT=production` and run
-Uvicorn without `--reload` behind the project's HTTPS proxy.
+API deployment, Caddy routing, and live account provisioning are separate from
+this local implementation. Configure the application-role database URL, mount
+the signing key privately, set `ALFRED_ENVIRONMENT=production`, clear the developer
+allowlist, apply migrations separately, and run behind HTTPS without `--reload`.
+The current browser auth flow assumes same-origin API/frontend requests; no
+cross-origin cookie/CORS policy has been enabled. Future business endpoints must
+also enforce the module, record, and field permissions in the access-control spec.

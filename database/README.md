@@ -44,3 +44,11 @@ School-specific catalogues, profiles, access rights, record rules, academic year
 ## Safety
 
 The scripts create missing objects and do not drop existing schemas or data. They are intended for a new database. Future changes should use versioned migrations rather than editing a database that has already been deployed.
+
+## Versioned API migrations
+
+After the initial bootstrap, apply additive migrations from `migrations/` using
+`uv run --locked python -m app.cli migrate` from `api/`. This requires a separate
+private administrative connection and records migration checksums. See the
+[API provisioning guide](../api/README.md#administrative-provisioning-and-migrations).
+Do not edit an applied bootstrap or migration to update an existing database.

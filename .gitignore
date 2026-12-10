@@ -59,6 +59,7 @@ token.pickle
 .docker/
 .codex/
 .agents/
+**/.github/modernize/.runtime/
 .kube/
 .terraform/
 *.tfstate
@@ -75,6 +76,9 @@ id_rsa*
 id_ed25519*
 id_ecdsa*
 known_hosts*
+oauth-client*.json
+google-oauth*.json
+*.session
 authorized_keys
 *.kdbx
 *.1password

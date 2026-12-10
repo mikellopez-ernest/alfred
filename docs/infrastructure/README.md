@@ -1,8 +1,8 @@
 # A.L.F.R.E.D. Infrastructure
 
-Status: public holding page, PostgreSQL, and private pgAdmin deployed as recorded on 2026-12-07; local FastAPI starter added on 2026-12-10.
+Status: public holding page, PostgreSQL, and private pgAdmin deployed as recorded on 2026-12-07; local FastAPI authentication added on 2026-12-10.
 
-This directory documents the existing Hetzner environment and the infrastructure decisions still needed for A.L.F.R.E.D. Its public holding page is deployed at [alfred.iernestlluch.info](https://alfred.iernestlluch.info/), and its PostgreSQL database and private pgAdmin run in a separate stack on the same host. A [FastAPI backend skeleton](../../api/README.md) now exists locally; business endpoints and production API deployment remain to be implemented. The existing Automation Framework provides a separate Dinantia browser-automation API.
+This directory documents the existing Hetzner environment and the infrastructure decisions still needed for A.L.F.R.E.D. Its public holding page is deployed at [alfred.iernestlluch.info](https://alfred.iernestlluch.info/), and its PostgreSQL database and private pgAdmin run in a separate stack on the same host. A [FastAPI backend](../../api/README.md) now supports user authentication locally; business endpoints and production API deployment remain to be implemented. The existing Automation Framework provides a separate Dinantia browser-automation API.
 
 ## Documentation
 
