@@ -1,8 +1,8 @@
 # A.L.F.R.E.D. Infrastructure
 
-Status: public holding page, PostgreSQL, and private pgAdmin deployed; updated on 2026-12-07.
+Status: public holding page, PostgreSQL, and private pgAdmin deployed as recorded on 2026-12-07; local FastAPI starter added on 2026-12-10.
 
-This directory documents the existing Hetzner environment and the infrastructure decisions still needed for A.L.F.R.E.D. Its public holding page is deployed at [alfred.iernestlluch.info](https://alfred.iernestlluch.info/), and its PostgreSQL database and private pgAdmin run in a separate stack on the same host. The full application backend remains to be implemented. The existing Automation Framework provides a separate Dinantia browser-automation API.
+This directory documents the existing Hetzner environment and the infrastructure decisions still needed for A.L.F.R.E.D. Its public holding page is deployed at [alfred.iernestlluch.info](https://alfred.iernestlluch.info/), and its PostgreSQL database and private pgAdmin run in a separate stack on the same host. A [FastAPI backend skeleton](../../api/README.md) now exists locally; business endpoints and production API deployment remain to be implemented. The existing Automation Framework provides a separate Dinantia browser-automation API.
 
 ## Documentation
 
@@ -48,7 +48,7 @@ Caddy also has a separate route from `hetzner.iernestlluch.info` to `educa-api:8
 
 | Area | Established baseline | Next decision or verification |
 | --- | --- | --- |
-| Application hosting | Domain `alfred.iernestlluch.info` and holding-page stack `/home/super/stacks/alfred` are live behind Caddy | Choose the full application frontend/backend runtime and clarify whether `educa-api` is related |
+| Application hosting | Domain `alfred.iernestlluch.info` and holding-page stack `/home/super/stacks/alfred` are live behind Caddy; the new local backend uses FastAPI | Plan the API container, proxy route, frontend runtime, and rollout; clarify whether `educa-api` is related |
 | PostgreSQL | PostgreSQL 18.7 hosts database `alfred`, with 15 business schemas, 169 tables, private networking, separate roles, and pgAdmin through SSH | Define versioned migrations and connect the future application using `alfred_app` |
 | Capacity and host access | SSH access is configured outside the application repository | Inventory OS, CPU, RAM, disk, patching, SSH policy, and Hetzner/host firewall rules |
 | Network exposure | Automation and A.L.F.R.E.D. publish no application ports; Caddy publishes 80/443; Docker also reports published Portainer and Odoo ports | Review host/Hetzner firewall policy and the exposure of other stacks |

@@ -17,6 +17,7 @@ local-private/
 !*.env.sample
 !*.env.template
 .envrc
+.envrc.*
 .direnv/
 *.local
 *.local.*
@@ -177,6 +178,7 @@ build/
 .eggs/
 coverage/
 .coverage
+.coverage.*
 htmlcov/
 .nyc_output/
 .next/

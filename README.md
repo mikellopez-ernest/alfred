@@ -2,7 +2,7 @@
 
 A.L.F.R.E.D. brings school administration tools into a shared application and PostgreSQL data model. This repository stores the active project source, database specifications, infrastructure, and branding.
 
-**Current implementation:** the database bootstrap, PostgreSQL/pgAdmin stack, and static holding page exist. The complete application frontend and backend are still to be implemented.
+**Current implementation:** the database bootstrap, PostgreSQL/pgAdmin stack, static holding page, and a FastAPI backend skeleton exist. The API currently provides health checks and development documentation; business endpoints and the full application frontend remain to be implemented.
 
 The instructions below recreate the checked-in code, a fresh database, and a local page preview. Live school records, credentials, browser sessions, and production backups are deliberately excluded from Git and must be obtained through the project's private access process. `OldSources/` contains older learning/reference material that remains local and is excluded in its entirety; none of the setup steps depends on it.
 
@@ -10,6 +10,7 @@ The instructions below recreate the checked-in code, a fresh database, and a loc
 
 | Path | Purpose |
 | --- | --- |
+| [`api/`](api/README.md) | FastAPI backend, typed environment settings, locked Python dependencies, and tests |
 | [`database/sql/`](database/sql/) | Canonical PostgreSQL schema, structural validation, and fixed registry seeds |
 | [`database/apply.sh`](database/apply.sh) | Install the canonical schema into a new PostgreSQL database |
 | [`docs/database/`](docs/database/README.md) | Business rules, schema design, authentication, authorization, and integrations |
@@ -30,11 +31,12 @@ Start with the [database specifications](docs/database/README.md) and [infrastru
 | --- | --- |
 | Read and edit source | Git and a text editor |
 | Preview the holding page | Python 3; no Node.js dependencies or build step |
+| Run the API | Python 3.11+, uv, and the locked dependencies in `api/` |
 | Recreate the container database | Docker Engine/Desktop running, Docker Compose v2, Python 3, and Bash |
 | Install SQL without containers | PostgreSQL 15+, `psql`, a new database, and permission to create the required schemas/extensions |
 | Operate the existing remote stacks | Authorized SSH access, OpenSSH/SCP, `expect`, Bash, Python 3, Docker/Compose on the target, and the private SSH helper configuration described below |
 
-The active Python infrastructure scripts use the Python standard library. There is no root `requirements.txt`, npm installation, Node.js requirement, or full application environment to install.
+The Python infrastructure scripts use the Python standard library. API dependencies are managed separately in `api/pyproject.toml` and `api/uv.lock`. There is no root `requirements.txt`, npm installation, or Node.js requirement.
 
 Container image versions and digests are recorded in the Compose files. Use those files as the source of truth; do not silently substitute another PostgreSQL major version. Python and host operating-system versions are not yet pinned by a repository-wide toolchain file. Record your selected runtime versions when extending the project.
 
@@ -50,14 +52,30 @@ docker compose version
 
 ## Get the source
 
-Until a GitHub remote is configured, work from the prepared local repository. Once it is published, replace the placeholders before running:
+Clone the GitHub repository, then use its root as the working directory:
 
 ```bash
-git clone 'git@github.com:<OWNER>/<REPOSITORY>.git'
-cd '<REPOSITORY>'
+git clone https://github.com/mikellopez-ernest/alfred.git
+cd alfred
 ```
 
 All subsequent commands assume the repository root as the working directory. Links to the detailed component instructions are included where relevant.
+
+## Run the FastAPI backend locally
+
+```bash
+cd api
+uv sync --locked
+cp .env.example .env
+uv run --locked uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
+```
+
+Create `.env` only for a new environment; preserve existing local values when
+updating. It is ignored by Git. Open [API docs](http://127.0.0.1:8000/docs) or
+[health](http://127.0.0.1:8000/health). This starter runs without a database and
+does not expose school records. See the [API guide](api/README.md) for settings,
+tests, dependency updates, and deployment boundaries. Return to the repository
+root before running the infrastructure commands below.
 
 ## Recreate the database locally
 
@@ -233,7 +251,7 @@ docker compose -f infrastructure/alfred/docker-compose.yml config --quiet
 docker compose -f infrastructure/database/docker-compose.yml ps
 ```
 
-Inspect logs privately when needed and review them for credentials and personal information before sharing. Avoid publishing expanded Compose configuration or private credential/session files. There is no complete application test suite yet; use the database verification scripts for database changes and inspect the local page preview for page changes.
+Inspect logs privately when needed and review them for credentials and personal information before sharing. Avoid publishing expanded Compose configuration or private credential/session files. Run the API checks in [its guide](api/README.md#checks), use the database verification scripts for database changes, and inspect the local page preview for page changes. Complete application behavior is still under development.
 
 ## Backups and recovery
 
@@ -277,15 +295,14 @@ The checker is an additional guard; a clean result cannot prove that arbitrary p
 
 Use `git check-ignore -v <PATH>` to identify the rule responsible for an exclusion. If a credential is ever committed or shared, revoke/rotate it and coordinate history cleanup before pushing; merely deleting it from the newest file does not remove it from history.
 
-## Connect GitHub later
+## GitHub workflow
 
-The initial repository and commit are local. After reviewing the committed source and creating an empty private GitHub repository (without adding a README or other files on GitHub), replace the placeholders:
+The repository is connected to GitHub as `origin`. After reviewing and committing changes, check the configured remote and run the privacy guard before pushing:
 
 ```bash
-git remote add origin 'git@github.com:<OWNER>/<REPOSITORY>.git'
 git remote -v
 python3 tools/check-private-data.py --staged
-git push -u origin main
+git push origin main
 ```
 
 Run the privacy review before the initial commit and again for later changes. A GitHub upload should contain reproducible source and sanitized configuration examples; obtain private runtime configuration and school data through the separate access process.
