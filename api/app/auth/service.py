@@ -15,6 +15,7 @@ from app.auth.security import (
     verify_password,
 )
 from app.core.config import Settings
+from app.db.database import Database
 
 
 def active(user) -> bool:
@@ -37,8 +38,13 @@ class AuthService:
     def __init__(self, settings: Settings, repo_factory=None, google_verifier=None):
         self.settings = settings
         self.tokens = Tokens(settings)
-        self.repo_factory = repo_factory or (lambda: repository(settings))
+        self.database = Database(settings) if repo_factory is None else None
+        self.repo_factory = repo_factory or (lambda: repository(self.database))
         self.google = google_verifier or GoogleVerifier(settings)
+
+    def close(self):
+        if self.database is not None:
+            self.database.dispose()
 
     def throttle(self, ip: str, identity: str = ""):
         allowed = True

@@ -74,9 +74,12 @@ def context(database, signing_key):
         google_client_id="example_client.apps.googleusercontent.com",
     )
     service = AuthService(settings)
-    return SimpleNamespace(
-        admin=admin, settings=settings, service=service, app=create_app(settings, service)
-    )
+    try:
+        yield SimpleNamespace(
+            admin=admin, settings=settings, service=service, app=create_app(settings, service)
+        )
+    finally:
+        service.close()
 
 
 def login(client, name):

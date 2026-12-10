@@ -8,6 +8,7 @@ This directory documents the existing Hetzner environment and the infrastructure
 
 | Document | Contents |
 | --- | --- |
+| [API production readiness](production-readiness.md) | Requirements and release checks for moving the local FastAPI backend to production |
 | [Hetzner server](hetzner.md) | Server inventory, Docker stacks, public routing, configuration locations, and persistent data |
 | [A.L.F.R.E.D. hosting](alfred-hosting.md) | Public domain, Arsys DNS instructions, holding page, deployment, and verified release record |
 | [PostgreSQL and pgAdmin](../../infrastructure/database/README.md) | Containers, schema creation, database roles, protected credentials, SSH access, and backups |

@@ -23,6 +23,9 @@ class Settings(BaseSettings):
     environment: Literal["development", "test", "production"] = "development"
     docs_enabled: bool = True
     database_url: SecretStr | None = None
+    database_pool_size: int = Field(default=5, ge=1, le=25)
+    database_max_overflow: int = Field(default=5, ge=0, le=25)
+    database_pool_timeout_seconds: int = Field(default=5, ge=1, le=60)
     jwt_key_file: Path = API_ROOT / ".secrets" / "jwt_signing_key"
     jwt_issuer: str = "alfred"
     jwt_audience: str = "alfred-api"

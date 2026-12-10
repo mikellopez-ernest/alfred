@@ -197,6 +197,10 @@ The tracked documentation retains non-secret operational identifiers such as dep
 
 ## Production and external dependencies
 
+Before deploying the API, complete the [production-readiness requirements](docs/infrastructure/production-readiness.md).
+They cover container packaging, private configuration, Google login, database
+migrations, HTTPS routing, release verification, and recovery.
+
 Production operations require authorized server access and private configuration that is intentionally absent from this repository. A fresh clone is not sufficient to operate the existing server.
 
 The deployment/tunnel scripts depend on a separate Automation Framework checkout named `script_incidencies`. Its `ops/` directory supplies `_ssh_env.sh` and `remote_exec.sh`; the first loads private SSH settings. Set the helper path explicitly on a new machine:

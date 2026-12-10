@@ -1,5 +1,7 @@
 """Application factory and Uvicorn entry point."""
 
+from contextlib import asynccontextmanager
+
 from fastapi import Depends, FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.openapi.utils import get_openapi
@@ -19,6 +21,15 @@ def create_app(
 ) -> FastAPI:
     settings = settings if settings is not None else get_settings()
     show_docs = settings.docs_enabled
+    auth = auth_service or AuthService(settings)
+
+    @asynccontextmanager
+    async def lifespan(application):
+        try:
+            yield
+        finally:
+            auth.close()
+
     application = FastAPI(
         title=settings.app_name,
         description="ALFRED API. Sign in, then use Authorize with your access token.",
@@ -32,9 +43,10 @@ def create_app(
             "persistAuthorization": False,
         },
         dependencies=[Depends(enforce_auth)],
+        lifespan=lifespan,
     )
     application.state.settings = settings
-    application.state.auth = auth_service or AuthService(settings)
+    application.state.auth = auth
     application.include_router(router)
 
     @application.middleware("http")
