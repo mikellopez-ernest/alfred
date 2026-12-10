@@ -20,6 +20,7 @@ class Settings(BaseSettings):
 
     app_name: str = Field(default="ALFRED API", min_length=1)
     environment: Literal["development", "test", "production"] = "development"
+    docs_enabled: bool = True
 
 
 @lru_cache

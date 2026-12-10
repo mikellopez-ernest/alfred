@@ -2,7 +2,7 @@
 
 A.L.F.R.E.D. brings school administration tools into a shared application and PostgreSQL data model. This repository stores the active project source, database specifications, infrastructure, and branding.
 
-**Current implementation:** the database bootstrap, PostgreSQL/pgAdmin stack, static holding page, and a FastAPI backend skeleton exist. The API currently provides health checks and development documentation; business endpoints and the full application frontend remain to be implemented.
+**Current implementation:** the database bootstrap, PostgreSQL/pgAdmin stack, static holding page, and a FastAPI backend skeleton exist. The API currently provides health checks and interactive Swagger documentation; business endpoints and the full application frontend remain to be implemented.
 
 The instructions below recreate the checked-in code, a fresh database, and a local page preview. Live school records, credentials, browser sessions, and production backups are deliberately excluded from Git and must be obtained through the project's private access process. `OldSources/` contains older learning/reference material that remains local and is excluded in its entirety; none of the setup steps depends on it.
 

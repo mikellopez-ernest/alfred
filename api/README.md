@@ -1,7 +1,7 @@
 # ALFRED API
 
 FastAPI backend for A.L.F.R.E.D. This starter provides application configuration,
-process liveness, and development API documentation. Database access,
+process liveness, and interactive Swagger API documentation. Database access,
 authentication, authorization, and business endpoints will be implemented in
 subsequent changes against the [database specifications](../docs/database/README.md).
 
@@ -35,6 +35,14 @@ scripts at the repository root.
 or other providers are available. No database or credentials are required to
 start this skeleton. Stop the development server with `Ctrl+C`.
 
+## Test endpoints with Swagger
+
+Open [Swagger UI](http://127.0.0.1:8000/docs) while the API is running. Expand an
+endpoint, fill in any parameters or request body, then click **Execute**.
+**Try it out** is enabled automatically, and responses show their HTTP status,
+body, and request duration. Currently `/health` is the available application
+endpoint; new registered endpoints appear in the generated schema automatically.
+
 ## Configuration and secrets
 
 Settings load from `api/.env` regardless of the current working directory.
@@ -45,10 +53,13 @@ application restarts.
 | --- | --- | --- |
 | `ALFRED_APP_NAME` | `ALFRED API` | Application title in generated documentation |
 | `ALFRED_ENVIRONMENT` | `development` | `development`, `test`, or `production` |
+| `ALFRED_DOCS_ENABLED` | `true` | Enable Swagger UI, ReDoc, and the OpenAPI schema |
 
-`production` disables `/docs`, `/redoc`, and `/openapi.json`. The health route
-remains available. Authentication and application authorization are not part of
-this initial skeleton; add them before introducing routes that expose school data.
+Swagger is enabled by default in every environment, including `production`.
+Set `ALFRED_DOCS_ENABLED=false` explicitly to disable `/docs`, `/redoc`, and
+`/openapi.json`. Restart the API after changing `.env` settings. Authentication
+and application authorization are not part of this initial skeleton; add them
+before introducing routes that expose school data.
 
 Real `.env` files, `.secrets/`, credentials, private keys, data exports, and local
 virtual environments are excluded by the root [`.gitignore`](../.gitignore).
