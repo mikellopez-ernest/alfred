@@ -1,0 +1,34 @@
+hetzner.iernestlluch.info {
+    @blocked path \
+        /.env* \
+        /.git/* \
+        /config/.env* \
+        /backend/.env* \
+        /app/.env*
+
+    respond @blocked 404
+
+    reverse_proxy educa-api:8000
+}
+
+http://135.181.44.245 {
+    redir https://automation.hetzner.iernestlluch.info{uri} permanent
+}
+
+automation.hetzner.iernestlluch.info {
+    reverse_proxy automation:8000
+}
+
+# BEGIN ALFRED MANAGED ROUTE
+alfred.iernestlluch.info {
+    header {
+        X-Content-Type-Options nosniff
+        Referrer-Policy strict-origin-when-cross-origin
+        X-Frame-Options DENY
+        Content-Security-Policy "default-src 'none'; img-src 'self'; style-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+        Cache-Control "no-cache"
+    }
+
+    reverse_proxy alfred:8080
+}
+# END ALFRED MANAGED ROUTE

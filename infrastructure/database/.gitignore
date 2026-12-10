@@ -1,0 +1,5 @@
+.env
+.secrets/
+credentials.json
+backups/
+__pycache__/

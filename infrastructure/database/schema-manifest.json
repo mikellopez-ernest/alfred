@@ -1,0 +1,13 @@
+{
+  "00_foundation.sql": "42bab6ff50ae89e585aaf426c16c9b5a3e94285adbe169bf6935b2c1d4cdbef2",
+  "10_core_people_teachers_auth.sql": "1da4f38fa78f22749482ffe9185323ea28fc168fefa2f671767c421d6804cc73",
+  "20_academic_scheduling_organization.sql": "487f1d1dd73b5398bf7cfa87aa438bdce6d0a3775a8905c0221b1204fb5d8ff3",
+  "30_security_integration.sql": "a32388f767d237b82418a1d0f1a36985c9b7202384ec70e578920fc8c0bd5db4",
+  "40_evaluation.sql": "e7c6a291b6be1b6d236765ddb2285466a8f48784c0c5de4d8634a16bfade1030",
+  "50_student_services.sql": "56e5c1ad5768e6617c6079a70450527dd41b79dce37fe67d2b7ec95376ee1124",
+  "60_staff_and_coexistence.sql": "ebb4680b44cd99c2993669064aa4bc7514f71e3c26f6ee6a7337d31024ed9e3d",
+  "70_configuration.sql": "d765535ad5a001ac68a7089ae962c814adf2641be98de6060bece094ad2c4c3d",
+  "80_indexes_and_guards.sql": "53a714405aa774f85c2054f0e0bc1fc085e0825b452b44103b46766771a39536",
+  "90_seed_security_modules.sql": "84b77115f0cca2881c9cd7aedc0cd282178c04e3fa89b1fb9590c3bc86daaee5",
+  "99_validation.sql": "6ecd068e3be8d6be24e597e9e3ad769482a70d66844b585a9f7221e8a519d1f1"
+}

@@ -1,0 +1,37 @@
+name: alfred
+
+services:
+  alfred:
+    image: caddy:2.11.4@sha256:af5fdcd76f2db5e4e974ee92f96ee8c0fc3edb55bd4ba5032547cbf3f65e486d
+    container_name: alfred
+    command: ["caddy", "file-server", "--root", "/srv", "--listen", ":8080"]
+    user: "1000:1000"
+    restart: unless-stopped
+    read_only: true
+    cap_drop:
+      - ALL
+    # The official Caddy binary carries this file capability; its bounding
+    # set must allow it even though this service listens on port 8080.
+    cap_add:
+      - NET_BIND_SERVICE
+    security_opt:
+      - no-new-privileges:true
+    environment:
+      XDG_DATA_HOME: /tmp/data
+      XDG_CONFIG_HOME: /tmp/config
+    tmpfs:
+      - /tmp:uid=1000,gid=1000,mode=1700,size=16m
+    volumes:
+      - ./site:/srv:ro
+    networks:
+      - proxy
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--spider", "http://127.0.0.1:8080/"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 5s
+
+networks:
+  proxy:
+    external: true

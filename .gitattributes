@@ -1,0 +1,11 @@
+# Preserve runnable scripts when checking out on different platforms.
+* text=auto
+*.sh text eol=lf
+*.command text eol=lf
+*.py text eol=lf
+*.sql text eol=lf
+*.yml text eol=lf
+.githooks/* text eol=lf
+
+*.png binary
+*.svg text
